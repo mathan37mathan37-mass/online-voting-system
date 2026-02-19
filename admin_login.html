@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Login</title>
+<style>
+    *{
+        text-align: center;
+       padding: 0px;
+       
+    }
+body { font-family: Arial; padding:0px; }
+input { padding:10px; width:250px; margin:10px 0;  }
+button { padding:10px 20px; padding-top: 10px; }
+
+
+
+        #box, #resultBox {
+            width: 400px;
+            background: white;
+            padding: 25px;
+            margin: 50px auto;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5ff;
+            margin: 0;
+           
+            height: 100vh;
+            align-items: center;
+            justify-content: center;
+        }
+
+         input {
+            width: 94%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+        }
+        button {
+            width: 94%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #3949ab;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+  
+      /* HEADER NAV */
+        .topbar {
+            background: #3949ab;
+            color: white;
+         
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+        
+        }
+
+        .topbar h2 {
+            margin: 0;
+        }
+
+        .topbar button {
+            background: white;
+            color: #3949ab;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 70px;
+        }
+
+        .topbar button:hover {
+            background: #ddd;
+        }
+
+   
+
+</style>
+</head>
+<body>
+    <div class="topbar">
+   <h2 id="head">Online Voting System</h2>
+
+    <div>
+        <button onclick="viewResults()">Result</button>
+        <a href="index.html"><button>back</button></a>
+    </div>
+</div>
+
+<div id="box">
+<h2>Admin Login</h2>
+
+<input id="email" placeholder="Admin Email"><br>
+<input id="password" type="password" placeholder="Password"><br>
+<button onclick="adminLogin()">Login</button>
+</div>
+<div id="resultBox">
+    <h2>Election Results</h2>
+    <div id="resultsArea"></div>
+    <button onclick="closeResults()">Close</button>
+</div>
+
+
+<script>
+function adminLogin(){
+    fetch("http://localhost:5000/login", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.status === "ok" && data.role === "admin"){
+            alert("Admin Login Successful");
+            window.location.href = "admin.html";
+        } else {
+            alert("Invalid admin credentials");
+        }
+    });
+}
+
+function viewResults() {
+
+    fetch("http://localhost:5000/api/results/status")
+    .then(res => res.json())
+    .then(state => {
+
+        if (!state.enabled) {
+            alert("Results not published by admin yet.");
+            return;
+        }
+
+        fetch("http://localhost:5000/results")
+        .then(res => res.json())
+        .then(list => {
+
+            let html = "";
+            list.forEach(c => {
+                html += `<p><b>${c.name}</b> (${c.party}) — ${c.votes} votes</p>`;
+            });
+
+            document.getElementById("resultsArea").innerHTML = html;
+            document.getElementById("resultBox").style.display = "block";
+        });
+    });
+}
+
+/* CLOSE RESULT POPUP */
+function closeResults(){
+    document.getElementById("resultBox").style.display = "none";
+}
+
+</script>
+
+</body>
+</html>

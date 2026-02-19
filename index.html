@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Online Voting System</title>
+    <style>
+        body {
+            font-family: Poppins, sans-serif;
+            background: #f4f6ff;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* HEADER NAV */
+        .topbar {
+            background: #3949ab;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topbar h2 {
+            margin: 0;
+        }
+
+        .topbar button {
+            background: white;
+            color: #3949ab;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .topbar button:hover {
+            background: #ddd;
+        }
+
+        /* MAIN CARDS */
+        #loginBox, #voteBox, #thankYouBox, #resultBox {
+            width: 400px;
+            background: white;
+            padding: 25px;
+            margin: 50px auto;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+        input {
+            width: 94%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #3949ab;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover { background: #283593; }
+
+        .candidate-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0px 3px 10px rgba(0,0,0,0.15);
+            margin-bottom: 15px;
+        }
+
+        .vote-btn {
+            background: #00c853;
+        }
+
+        .vote-btn:hover {
+            background: #009624;
+        }
+
+        #thankYouBox, #resultBox {
+            display: none;
+            text-align: center;
+        }
+
+        #selectedVote {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3949ab;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- TOP BAR WITH BUTTONS -->
+<div class="topbar">
+    <h2>Online Voting System</h2>
+
+    <div>
+        <button onclick="window.location.href='admin_login.html'">Admin Login</button>
+        <button onclick="viewResults()">Result</button>
+    </div>
+</div>
+
+<!-- LOGIN BOX -->
+<div id="loginBox">
+    <h3>Login</h3>
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+
+    <p>Don't have an account? <a href="register.html">Register here</a></p>
+</div>
+
+<!-- VOTE BOX -->
+<div id="voteBox" style="display:none;">
+    <h3>Cast Your Vote</h3>
+    <div id="candidateList"></div>
+</div>
+
+<!-- THANK YOU PAGE -->
+<div id="thankYouBox">
+    <h2>Thank You for Voting!</h2>
+    <p>You voted for:</p>
+    <p id="selectedVote"></p>
+    <button onclick="exitVoting()">Exit</button>
+</div>
+
+<!-- RESULTS PAGE -->
+<div id="resultBox">
+    <h2>Election Results</h2>
+    <div id="resultsArea"></div>
+    <button onclick="closeResults()">Close</button>
+</div>
+
+<script>
+let token = "";
+
+/* LOGIN */
+function login() {
+    fetch("http://localhost:5000/login", {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.status === "ok"){
+            token = data.token;
+            loadCandidates();
+            document.getElementById("loginBox").style.display = "none";
+            document.getElementById("voteBox").style.display = "block";
+        } else {
+            alert(data.msg);
+        }
+    });
+}
+
+/* LOAD CANDIDATES */
+function loadCandidates(){
+    fetch("http://localhost:5000/candidates")
+    .then(res => res.json())
+    .then(list => {
+        let html = "";
+        list.forEach(c => {
+            html += `
+                <div class="candidate-card">
+                    <h3>${c.name}</h3>
+                    <p>Party: <b>${c.party}</b></p>
+                    <button class="vote-btn" onclick="vote('${c._id}', '${c.party}')">Vote</button>
+                </div>
+            `;
+        });
+        document.getElementById("candidateList").innerHTML = html;
+    });
+}
+
+/* CAST VOTE */
+function vote(id, partyName){
+    fetch("http://localhost:5000/vote", {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({ token, candidateId: id })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.status === "ok"){
+            document.getElementById("voteBox").style.display = "none";
+            document.getElementById("thankYouBox").style.display = "block";
+
+            document.getElementById("selectedVote").innerText = partyName;
+        }
+        else {
+            alert(data.msg);
+        }
+    });
+}
+
+/* EXIT */
+function exitVoting(){
+    window.location.href = "index.html";
+}
+
+/* USER VIEW RESULT */
+function viewResults() {
+
+    fetch("http://localhost:5000/api/results/status")
+    .then(res => res.json())
+    .then(state => {
+
+        if (!state.enabled) {
+            alert("Results not published by admin yet.");
+            return;
+        }
+
+        fetch("http://localhost:5000/results")
+        .then(res => res.json())
+        .then(list => {
+
+            let html = "";
+            list.forEach(c => {
+                html += `<p><b>${c.name}</b> (${c.party}) — ${c.votes} votes</p>`;
+            });
+
+            document.getElementById("resultsArea").innerHTML = html;
+            document.getElementById("resultBox").style.display = "block";
+        });
+    });
+}
+
+/* CLOSE RESULT POPUP */
+function closeResults(){
+    document.getElementById("resultBox").style.display = "none";
+}
+
+
+
+function enableResults() {
+    fetch("/api/results/enable", { method: "POST" })
+        .then(res => res.json())
+        .then(data => alert(data.message));
+}
+
+function disableResults() {
+    fetch("/api/results/disable", { method: "POST" })
+        .then(res => res.json())
+        .then(data => alert(data.message));
+}
+
+
+</script>
+
+</body>
+</html>

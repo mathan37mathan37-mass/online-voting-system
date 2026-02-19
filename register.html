@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register - Voting System</title>
+    <style>
+        body {
+            font-family: Poppins, sans-serif;
+            background: #f4f6ff;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            text-align: center;
+            padding: 20px;
+            background: #3949ab;
+            color: white;
+            margin: 0;
+        }
+
+        #registerBox {
+            width: 400px;
+            background: white;
+            padding: 25px;
+            margin: 50px auto;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #3949ab;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #283593;
+        }
+
+        p {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        a {
+            color: #3949ab;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Online Voting System</h1>
+
+<div id="registerBox">
+    <h3>Create Voter Account</h3>
+
+    <input id="name" placeholder="Full Name">
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="register()">Register</button>
+
+    <p>Already have an account? <a href="index.html">Login here</a></p>
+</div>
+
+<script>
+function register() {
+    fetch("http://localhost:5000/register", {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({
+            name: document.getElementById("name").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === "ok") {
+            alert("Registration Successful! Please Login.");
+            window.location.href = "index.html";
+        } else {
+            alert(data.msg);
+        }
+    });
+}
+
+/* ----------- FIXED URL (PORT 5000) ----------- */
+
+fetch("http://localhost:5000/api/results/status")
+    .then(res => res.json())
+    .then(data => {
+        console.log("Result status:", data);
+    })
+    .catch(err => {
+        console.log("Status API unreachable:", err);
+    });
+
+</script>
+
+</body>
+</html>

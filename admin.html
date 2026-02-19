@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #eef1ff;
+        }
+
+        .topbar {
+            background: #3d52ff;
+            padding: 15px 25px;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn {
+            background: #ff4747;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .container {
+            padding: 25px;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        .form-input {
+            width: 90%;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border: 1px solid #bbb;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #4758ff;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .deleteBtn {
+            background: red;
+        }
+
+        .candidateBox {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="topbar">
+        Admin Dashboard
+        <button onclick="logout()" class="logout-btn">Logout</button>
+    </div>
+
+    <div class="container">
+
+        <!-- ADD CANDIDATE -->
+        <div class="box">
+            <h3>Add Candidate</h3>
+
+            <input type="text" id="cName" class="form-input" placeholder="Candidate Name">
+            <input type="text" id="cParty" class="form-input" placeholder="Party Name">
+
+            <button onclick="addCandidate()">Add Candidate</button>
+        </div>
+
+        <!-- LIST -->
+        <div class="box">
+            <h3>Candidate List</h3>
+            <div id="candidateList"></div>
+        </div>
+
+        <!-- PUBLISH -->
+        <div class="box">
+            <h3>Publish Results</h3>
+            <button onclick="publishResults()">Publish</button>
+            <button onclick="unpublishResults()">Unpublish</button>
+        </div>
+
+    </div>
+
+
+<script>
+
+function logout() {
+    window.location = "admin_login.html";
+}
+
+/* ------------------------------------------
+        ADD CANDIDATE  (✔ FIXED API)
+-------------------------------------------*/
+function addCandidate() {
+    let name = document.getElementById("cName").value;
+    let party = document.getElementById("cParty").value;
+
+    if (!name || !party) {
+        alert("Enter both candidate name & party.");
+        return;
+    }
+
+    if (!confirm(`Add new candidate?\n\nName: ${name}\nParty: ${party}`)) {
+        return;
+    }
+
+    fetch("http://localhost:5000/addCandidate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ name, party })
+    })
+    .then(res => res.json())
+    .then(() => {
+        alert("Candidate added!");
+        loadCandidates();
+        document.getElementById("cName").value = "";
+        document.getElementById("cParty").value = "";
+    });
+}
+
+
+/* ------------------------------------------
+        LOAD CANDIDATES
+-------------------------------------------*/
+function loadCandidates() {
+    fetch("http://localhost:5000/candidates")
+    .then(res => res.json())
+    .then(list => {
+        let html = "";
+        list.forEach(c => {
+            html += `
+                <div class="candidateBox">
+                    <p><b>${c.name}</b> (${c.party}) — ${c.votes} votes</p>
+                    <button onclick="deleteCandidate('${c._id}', '${c.name}')" class="deleteBtn">Delete</button>
+                </div>`;
+        });
+
+        document.getElementById("candidateList").innerHTML = html;
+    });
+}
+
+/* ------------------------------------------
+        DELETE CANDIDATE (✔ FIXED API)
+-------------------------------------------*/
+function deleteCandidate(id, name) {
+    if (!confirm(`Are you sure you want to delete candidate:\n\n${name}?`)) {
+        return;
+    }
+
+    fetch(`http://localhost:5000/candidate/${id}`, {
+        method: "DELETE"
+    })
+    .then(res => res.json())
+    .then(() => {
+        alert("Candidate deleted!");
+        loadCandidates();
+    });
+}
+
+/* ------------------------------------------
+        PUBLISH RESULTS (✔ FIXED API)
+-------------------------------------------*/
+function publishResults() {
+    if (!confirm("Are you sure you want to PUBLISH the election results?")) {
+        return;
+    }
+
+    fetch("http://localhost:5000/api/results/enable", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(() => alert("Results Published!"));
+}
+
+/* ------------------------------------------
+        UNPUBLISH RESULTS (✔ FIXED API)
+-------------------------------------------*/
+function unpublishResults() {
+    if (!confirm("Are you sure you want to HIDE the election results?")) {
+        return;
+    }
+
+    fetch("http://localhost:5000/api/results/disable", {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(() => alert("Results Hidden!"));
+}
+
+/* LOAD CANDIDATES ON PAGE LOAD */
+loadCandidates();
+
+</script>
+
+</body>
+</html>
